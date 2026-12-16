@@ -26,7 +26,8 @@ function renderAuth() {
     <h2>Регистрация и верификация</h2>
     <p class="mut" style="margin-bottom:8px">Обязательны 2 реальных фото (лицо и в полный рост) и GPS. При регистрации начисляется 1 000 Раблов.</p>
     <div class="row">
-      <input id="rName" placeholder="Ваше имя *">
+      <input id="rName" placeholder="Ваше имя *" value="${getTgUser()?.first_name || ''}">
+
       <select id="rGender"><option value="М">Я парень</option><option value="Ж">Я девушка</option></select>
     </div>
     <div class="row">
@@ -73,7 +74,8 @@ async function doLogin() {
   const u = DB.users.find(x => !x.isBot && x.phone === val);
   if (!u) return toast("Анкета не найдена. Пройдите регистрацию ниже.");
   if (u.blocked) return alert("Доступ закрыт: " + (u.blockReason || "Нарушение правил"));
-  u.lastSeen = nowTs();
+  u.lastSeen = nowTs();  if (getTgUser()?.id) u.tgId = getTgUser().id;
+
   ME = u;
   localStorage.setItem("srtik_me", JSON.stringify(ME));
   await pushDB();
@@ -132,7 +134,8 @@ async function doRegister() {
     name, gender, age, city, phone, height, body, goal, about,
     photoFace: p1,
     photoFull: p2,
-    gps,
+    gps,    tgId: getTgUser()?.id || null,
+
     balance: 1000,
     refCode: myRef,
     role: "user",
@@ -252,7 +255,8 @@ async function unlockPhone(targetId) {
   meFresh.balance -= price;
   DB.unlocked.push(ME.id + "_" + targetId);
   ME = meFresh;
-  localStorage.setItem("srtik_me", JSON.stringify(ME));
+  localStorage.setItem("srtik_me", JSON.stringify(ME));  sendTelegramNotify(DB.users.find(u => u.id === targetId), `🔓 <b>${ME.name}</b> открыл(а) ваш номер телефона в SRTIK!`);
+
   await pushDB();
   toast("✅ Номер телефона открыт!");
   render();
@@ -312,7 +316,8 @@ async function createEscrow(toId) {
   u.balance -= dep;
   DB.escrows.push({ id: uid(), from: ME.id, to: toId, amount: dep, status: "active" });
   ME = u;
-  localStorage.setItem("srtik_me", JSON.stringify(ME));
+  localStorage.setItem("srtik_me", JSON.stringify(ME));  sendTelegramNotify(DB.users.find(x => x.id === toId), `🔒 <b>${ME.name}</b> внёс(ла) Escrow-депозит (${dep} Рабл.) для гарантии вашей встречи!`);
+
   await pushDB();
   toast("Депозит заморожен!");
   render();
@@ -463,7 +468,8 @@ async function sendMsg(toId) {
 
   const chatKey = [ME.id, toId].sort().join("__");
   if (!DB.chats[chatKey]) DB.chats[chatKey] = [];
-  DB.chats[chatKey].push({ from: ME.id, text: txt, ts: nowTs() });
+  DB.chats[chatKey].push({ from: ME.id, text: txt, ts: nowTs() });  sendTelegramNotify(DB.users.find(x => x.id === toId), `💬 Новое сообщение от <b>${ME.name}</b>:\n«${txt}»`);
+
   await pushDB();
   render();
 }
