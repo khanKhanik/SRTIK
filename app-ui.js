@@ -618,9 +618,20 @@ function renderProfile() {
   <div class="card">
     <h2>Мой профиль и кошелёк</h2>
     <div class="stat" style="margin-bottom:10px"><b>${ME.balance} Рабл.</b><span class="mut">1 рубль = 1 Рабл</span></div>
+
+    <div class="item" style="border-color:var(--gold);margin-bottom:10px">
+      <h3>⭐ Пополнить баланс через Telegram Stars</h3>
+      <p class="mut" style="margin-bottom:8px">Мгновенное зачисление Раблов (оплата картой РФ через звёзды Telegram)</p>
+      <div class="grid3" style="gap:6px">
+        <button class="btn-gold btn-sm" onclick="buyRablWithStars(500, 25)">+500 Рабл.<br><b>25 ⭐</b></button>
+        <button class="btn-gold btn-sm" onclick="buyRablWithStars(1500, 70)">+1 500 Рабл.<br><b>70 ⭐</b></button>
+        <button class="btn-gold btn-sm" onclick="buyRablWithStars(5000, 220)">+5 000 Рабл.<br><b>220 ⭐</b></button>
+      </div>
+    </div>
+
     <div class="row" style="margin-bottom:8px">
       <button class="btn-ok" onclick="bonusGps()">📍 Бонус за гео (+${DB.cfg.gpsBonus} Рабл.)</button>
-      <button class="btn-gold" onclick="reqWithdraw()">💳 Вывод (от ${DB.cfg.minWithdraw} Рабл.)</button>
+      <button class="btn-sec" onclick="reqWithdraw()">💳 Вывод (от ${DB.cfg.minWithdraw} Рабл.)</button>
     </div>
     <div class="item">
       <h3>Уведомления о сообщениях и событиях</h3>
@@ -633,6 +644,7 @@ function renderProfile() {
     <button class="btn-sec" style="width:100%;margin-top:8px" onclick="logout()">🚪 Выйти из аккаунта</button>
   </div>`;
 }
+
 
 async function bonusGps() {
   await pullDB();
