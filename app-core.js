@@ -520,3 +520,58 @@ async function buyRablWithStars(rablAmount, starsAmount) {
     toast("Ошибка соединения с сервером оплаты");
   }
 }
+// --- ПРЯМОЕ ПОПОЛНЕНИЕ ПО РЕКВИЗИТАМ (ЧЕРЕЗ АДМИНКУ) ---
+async function submitDirectTopup() {
+  const amtEl = document.getElementById("topup_amt");
+  const noteEl = document.getElementById("topup_note");
+  const amount = Number(amtEl ? amtEl.value : 0);
+  const note = (noteEl ? noteEl.value : "").trim();
+
+  if (!amount || amount < 100) return toast("Минимальная сумма пополнения — 100 Раблов");
+  if (!note) return toast("Укажите, откуда перевели (имя, последние 4 цифры карты или хеш)");
+
+  await pullDB();
+  if (!Array.isArray(DB.topups)) DB.topups = [];
+  DB.topups.unshift({
+    id: "top_" + Date.now(),
+    userId: ME.id,
+    userName: ME.name,
+    amount: amount,
+    note: note,
+    status: "pending",
+    date: new Date().toLocaleString("ru-RU")
+  });
+  await pushDB();
+  toast("✅ Заявка отправлена! После проверки Раблы зачислятся на ваш баланс");
+  if (typeof render === "function") render();
+}
+
+async function approveTopup(topupId, approve) {
+  await pullDB();
+  if (!Array.isArray(DB.topups)) return;
+  const t = DB.topups.find(x => x.id === topupId);
+  if (!t || t.status !== "pending") return;
+
+  if (approve) {
+    t.status = "approved";
+    const u = DB.users.find(x => x.id === t.userId);
+    if (u) {
+      u.balance = Number(u.balance || 0) + Number(t.amount);
+      sendTelegramNotify(u, `✅ Ваше пополнение на +${t.amount} Раблов подтверждено!`);
+    }
+    toast("Начислено +" + t.amount + " Раблов");
+  } else {
+    t.status = "rejected";
+    toast("Заявка отклонена");
+  }
+  await pushDB();
+  if (typeof render === "function") render();
+}
+
+async function savePayRequisites() {
+  const val = (document.getElementById("adm_pay_req")?.value || "").trim();
+  await pullDB();
+  DB.cfg.payRequisites = val;
+  await pushDB();
+  toast("✅ Реквизиты для пополнения сохранены");
+}
