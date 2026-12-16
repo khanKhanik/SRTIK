@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.khankhanik.twa",
+      "sha256_cert_fingerprints": [
+        "20:6E:E9:4D:4B:0E:C6:FF:C9:46:EE:29:13:86:39:C5:C3:06:BD:4E:31:3E:E0:F5:F4:DB:EA:87:07:19:BE:50"
+      ]
+    }
+  }
+]
