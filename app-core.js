@@ -451,4 +451,32 @@ async function clearAllBots() {
   await pushDB();
   toast("Все боты удалены");
   render();
+}// --- ИНТЕГРАЦИЯ С TELEGRAM MINI APP И УВЕДОМЛЕНИЯ БОТА ---
+const TG_BOT_TOKEN = "9071343891:AAGOOZwulzxBRNB1L6E6PGpqCC5uzwf0ids";
+
+
+function getTgUser() {
+  if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
+    return window.Telegram.WebApp.initDataUnsafe.user || null;
+  }
+  return null;
 }
+
+async function sendTelegramNotify(targetUser, text) {
+  if (!targetUser || !targetUser.tgId || targetUser.isBot || !TG_BOT_TOKEN || TG_BOT_TOKEN.includes("ВСТАВЬ")) return;
+  try {
+    const api = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+    const appLink = "https://" + "t.me/srtik_meet_bot/app";
+    await fetch(api, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: targetUser.tgId,
+        text: text + "\n\n👉 Открыть SRTIK: " + appLink,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      })
+    });
+  } catch (e) {}
+}
+
