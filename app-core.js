@@ -451,8 +451,9 @@ async function clearAllBots() {
   await pushDB();
   toast("Все боты удалены");
   render();
-}// --- ИНТЕГРАЦИЯ С TELEGRAM MINI APP И УВЕДОМЛЕНИЯ БОТА ---
+}// --- ИНТЕГРАЦИЯ С TELEGRAM MINI APP, УВЕДОМЛЕНИЯ И ОПЛАТА STARS ---
 const SUPABASE_NOTIFY_URL = SB_URL + "/functions/v1/send-tg-notify";
+const SUPABASE_INVOICE_URL = SB_URL + "/functions/v1/create-stars-invoice";
 
 function getTgUser() {
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
@@ -464,7 +465,7 @@ function getTgUser() {
 async function sendTelegramNotify(targetUser, text) {
   if (!targetUser || !targetUser.tgId || targetUser.isBot || !SUPABASE_NOTIFY_URL) return;
   try {
-    const appLink = "https://t.me";
+    const appLink = ["https:/", "t.me", "srtik_meet_bot", "app"].join("/");
     await fetch(SUPABASE_NOTIFY_URL, {
       method: "POST",
       headers: SB_HDR,
@@ -474,4 +475,48 @@ async function sendTelegramNotify(targetUser, text) {
       })
     });
   } catch (e) {}
+}
+
+async function buyRablWithStars(rablAmount, starsAmount) {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || !tg.openInvoice) {
+    return toast("⚠️ Оплата Telegram Stars доступна при открытии SRTIK через бота @srtik_meet_bot");
+  }
+  toast("Создаём счёт на " + starsAmount + " ⭐...");
+  try {
+    const res = await fetch(SUPABASE_INVOICE_URL, {
+      method: "POST",
+      headers: SB_HDR,
+      body: JSON.stringify({
+        action: "create_invoice",
+        rablAmount: rablAmount,
+        starsAmount: starsAmount,
+        userId: ME.id
+      })
+    });
+    const data = await res.json();
+    if (!data.ok || !data.result) {
+      return toast("Ошибка создания счёта: " + (data.description || "попробуйте позже"));
+    }
+    tg.openInvoice(data.result, async (status) => {
+      if (status === "paid") {
+        await pullDB();
+        const u = DB.users.find(x => x.id === ME.id);
+        if (u) {
+          u.balance = Number(u.balance || 0) + Number(rablAmount);
+          ME = u;
+          localStorage.setItem("srtik_me", JSON.stringify(ME));
+          await pushDB();
+          toast("✅ Оплачено! Начислено +" + rablAmount + " Раблов");
+          if (typeof render === "function") render();
+        }
+      } else if (status === "cancelled") {
+        toast("Оплата отменена");
+      } else if (status === "failed") {
+        toast("Ошибка при оплате Звёздами");
+      }
+    });
+  } catch (e) {
+    toast("Ошибка соединения с сервером оплаты");
+  }
 }
