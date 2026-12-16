@@ -452,8 +452,7 @@ async function clearAllBots() {
   toast("Все боты удалены");
   render();
 }// --- ИНТЕГРАЦИЯ С TELEGRAM MINI APP И УВЕДОМЛЕНИЯ БОТА ---
-const TG_BOT_TOKEN = "9071343891:AAGOOZwulzxBRNB1L6E6PGpqCC5uzwf0ids";
-
+const SUPABASE_NOTIFY_URL = SB_URL + "/functions/v1/send-tg-notify";
 
 function getTgUser() {
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
@@ -463,20 +462,16 @@ function getTgUser() {
 }
 
 async function sendTelegramNotify(targetUser, text) {
-  if (!targetUser || !targetUser.tgId || targetUser.isBot || !TG_BOT_TOKEN || TG_BOT_TOKEN.includes("ВСТАВЬ")) return;
+  if (!targetUser || !targetUser.tgId || targetUser.isBot || !SUPABASE_NOTIFY_URL) return;
   try {
-    const api = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
-    const appLink = "https://" + "t.me/srtik_meet_bot/app";
-    await fetch(api, {
+    const appLink = "https://t.me";
+    await fetch(SUPABASE_NOTIFY_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: SB_HDR,
       body: JSON.stringify({
-        chat_id: targetUser.tgId,
-        text: text + "\n\n👉 Открыть SRTIK: " + appLink,
-        parse_mode: "HTML",
-        disable_web_page_preview: true
+        chatId: targetUser.tgId,
+        text: text + "\n\n👉 Открыть SRTIK: " + appLink
       })
     });
   } catch (e) {}
 }
-
