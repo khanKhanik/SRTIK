@@ -12,11 +12,24 @@ function render() {
 }
 
 function renderAuth() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || document.referrer.includes('android-app://');
+  const isTg = Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+    const apkUrl = ["https:/", "github.com", "khanKhanik", "SRTIK", "releases", "download", "v1.0.0", "SRTIK-signed.apk"].join("/");
+
+  const apkCard = (!isStandalone && !isTg) ? `
+    <div class="card" style="text-align:center;padding:12px">
+      <a href="${apkUrl}" download style="display:block;width:100%;padding:12px;border-radius:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#fff;text-decoration:none;font-weight:600;font-size:0.95rem">
+        📱 Скачать приложение для Android (.apk)
+      </a>
+    </div>` : '';
+
   return `
-  <div class="card" style="text-align:center">
-    <h1 style="justify-content:center;color:var(--acc);font-size:1.7rem">SRTIK</h1>
-    <p class="mut">Закрытый клуб реальных знакомств и встреч</p>
-  </div>
+    <div class="card" style="text-align:center">
+      <h1 style="justify-content:center;color:var(--acc);font-size:1.7rem">SRTIK</h1>
+      <p class="mut">закрытый клуб реальных знакомств и встреч</p>
+    </div>
+    ${apkCard}
+
   <div class="card">
     <h2>Вход в аккаунт</h2>
     <input id="lPhone" placeholder="Ваш номер телефона (или код Создателя)">
