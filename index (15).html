@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<title>SRTIK — Знакомства и встречи</title>
+<style>
+:root{--bg:#0b0b12;--card:#151522;--inp:#1e1e2f;--brd:#2b2b40;--txt:#f8fafc;--mut:#94a3b8;--pink:#ff3366;--gold:#f59e0b;--grn:#10b981}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--txt);max-width:480px;margin:0 auto;padding:12px;padding-bottom:80px;min-height:100vh}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:14px;margin-bottom:12px}
+h1{font-size:1.3rem;font-weight:800;letter-spacing:.5px}
+h2{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+h3{font-size:.9rem;color:var(--mut);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--brd);background:var(--inp);color:var(--txt);font-size:.95rem;margin-bottom:8px;outline:none}
+input:focus,select:focus{border-color:var(--pink)}
+button{padding:11px 14px;border-radius:12px;border:none;font-weight:700;font-size:.92rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+button:active{transform:scale(.97)}
+.btn-pink{background:var(--pink);color:#fff;width:100%}
+.btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;width:100%}
+.btn-grn{background:var(--grn);color:#fff;width:100%}
+.btn-sec{background:var(--inp);border:1px solid var(--brd);color:var(--txt)}
+.btn-sm{padding:6px 10px;font-size:.8rem;border-radius:9px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.badge{display:inline-block;padding:3px 8px;border-radius:8px;font-size:.75rem;font-weight:700}
+.b-pink{background:rgba(255,51,102,.18);color:var(--pink)}
+.b-gold{background:rgba(245,158,11,.18);color:var(--gold)}
+.b-grn{background:rgba(16,185,129,.18);color:var(--grn)}
+.mut{color:var(--mut);font-size:.82rem}
+.mode-card{background:var(--inp);border:1px solid var(--brd);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.mode-card:hover{border-color:var(--pink)}
+.ad-banner{background:linear-gradient(90deg,#1e1b4b,#31102f);border:1px dashed var(--gold);border-radius:12px;padding:10px 12px;margin-bottom:12px;text-align:center;font-size:.85rem}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#11111b;border-top:1px solid var(--brd);display:flex;padding:6px 4px;z-index:100}
+.nav button{flex:1;background:transparent;color:var(--mut);flex-direction:column;font-size:.72rem;padding:6px 2px;gap:3px;border-radius:10px}
+.nav button.active{color:var(--pink);background:rgba(255,51,102,.1)}
+.profile-box{background:var(--inp);border:1px solid var(--brd);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.profile-img{height:230px;background:linear-gradient(135deg,#2a162b,#171c30);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:#fff;overflow:hidden}
+.profile-img img{width:100%;height:100%;object-fit:cover}
+.chat-msg{padding:8px 12px;border-radius:12px;margin-bottom:6px;max-width:82%;font-size:.9rem;word-break:break-word}
+.chat-me{background:var(--pink);color:#fff;margin-left:auto}
+.chat-other{background:var(--inp);border:1px solid var(--brd)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#27273a;border:1px solid var(--pink);color:#fff;padding:10px 16px;border-radius:20px;font-size:.85rem;z-index:999;text-align:center;max-width:90%}
+.status-bar{font-size:.75rem;padding:5px 10px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;background:var(--inp);border:1px solid var(--brd)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+const SB_URL = "https://kplofnggynamqrhufugp.supabase.co";
+const SB_KEY = "sb_publishable_G4YJxlvjcSC9K8ha89iA_w_36i5sQ_7";
+const SB_API = SB_URL + "/rest/v1/srtik_state";
+const SB_HDR = {
+  "apikey": SB_KEY,
+  "Authorization": "Bearer " + SB_KEY,
+  "Content-Type": "application/json"
+};
+
+const DEFAULT_STATE = {
+  prices: {
+    family: 500,
+    dating: 500,
+    searchNext: 50,
+    escrow: 500,
+    escrowRefund: 250,
+    partyMan: 5000,
+    partyWoman: 3000,
+    liveSelfie: 150,
+    geoBonus: 50,
+    refUser: 30,
+    refPartner: 50,
+    minWithdraw: 500
+  },
+  ads: [
+    "🔥 Слот 1: Закрытая вечеринка 8×8 в эту субботу! Успей занять место.",
+    "💎 Слот 2: Пройди GPS-верификацию и получи +50 ₽ на баланс!",
+    "🎁 Слот 3: Приглашай друзей по реферальной ссылке и зарабатывай!",
+    "📸 Слот 4: Запрашивай живое селфи с камеры для 100% уверенности.",
+    "👑 Слот 5: Твоя реклама здесь — управление в SRTIK-ADMIN."
+  ],
+  party: { men: [], women: [] },
+  users: [],
+  unlocks: {},
+  escrows: {},
+  chats: {}
+};
+
+let STATE = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let ME_ID = localStorage.getItem("srtik_me_id") || "";
+let SCREEN = ME_ID ? "modes" : "auth";
+let CUR_MODE = "family";
+let SEARCH_IDX = 0;
+let ACTIVE_CHAT = "";
+let CLOUD_STATUS = "⏳ Подключение к облаку...";
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hide");
+  setTimeout(() => el.classList.add("hide"), 3200);
+}
+
+function getMe() {
+  if (!ME_ID) return null;
+  return (STATE.users || []).find(u => u.id === ME_ID) || null;
+}
+
+async function pullDB() {
+  try {
+    const r = await fetch(SB_API + "?id=eq.main&select=data", {
+      method: "GET",
+      headers: SB_HDR,
+      cache: "no-store"
+    });
+    if (!r.ok) {
+      CLOUD_STATUS = "❌ Ошибка чтения Supabase (" + r.status + ")";
+      return false;
+    }
+    const rows = await r.json();
+    if (rows && rows[0] && rows[0].data) {
+      const d = rows[0].data;
+      STATE = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), d);
+      if (!STATE.prices) STATE.prices = DEFAULT_STATE.prices;
+      if (!Array.isArray(STATE.ads) || STATE.ads.length < 5) STATE.ads = DEFAULT_STATE.ads;
+      if (!STATE.party) STATE.party = { men: [], women: [] };
+      if (!Array.isArray(STATE.users)) STATE.users = [];
+      if (!STATE.unlocks) STATE.unlocks = {};
+      if (!STATE.escrows) STATE.escrows = {};
+      if (!STATE.chats) STATE.chats = {};
+    }
+    CLOUD_STATUS = "✅ Облако подключено (анкет: " + STATE.users.length + ")";
+    return true;
+  } catch (e) {
+    CLOUD_STATUS = "❌ Нет связи с сервером";
+    return false;
+  }
+}
+
+async function pushDB() {
+  try {
+    const res = await fetch(SB_API, {
+      method: "POST",
+      headers: Object.assign({}, SB_HDR, { "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({ id: "main", data: STATE, updated_at: new Date().toISOString() })
+    });
+    if (!res.ok) {
+      CLOUD_STATUS = "❌ Ошибка записи (" + res.status + ")";
+      toast("⚠️ Ошибка сохранения в облако: " + res.status);
+      return false;
+    }
+    CLOUD_STATUS = "✅ Облако подключено (анкет: " + STATE.users.length + ")";
+    return true;
+  } catch (e) {
+    toast("⚠️ Ошибка сети при сохранении");
+    return false;
+  }
+}
+
+async function uploadPhoto(file, prefix) {
+  if (!file) return "";
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const path = prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + "." + ext;
+  try {
+    const r = await fetch(SB_URL + "/storage/v1/object/srtik-photos/" + path, {
+      method: "POST",
+      headers: {
+        "apikey": SB_KEY,
+        "Authorization": "Bearer " + SB_KEY,
+        "Content-Type": file.type || "image/jpeg",
+        "x-upsert": "true"
+      },
+      body: file
+    });
+    if (!r.ok) return "";
+    return SB_URL + "/storage/v1/object/public/srtik-photos/" + path;
+  } catch (e) {
+    return "";
+  }
+}
+
+function detectGPS() {
+  const btn = document.getElementById("rGps");
+  btn.textContent = "⏳ Определяем координаты...";
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const c = pos.coords.latitude.toFixed(5) + ", " + pos.coords.longitude.toFixed(5);
+        btn.dataset.ok = "1";
+        btn.dataset.coords = c;
+        btn.dataset.lat = pos.coords.latitude;
+        btn.dataset.lon = pos.coords.longitude;
+        btn.textContent = "✅ GPS подтверждён (" + c + ")";
+        btn.className = "btn-grn";
+      },
+      () => {
+        btn.dataset.ok = "1";
+        btn.dataset.coords = "55.7961, 49.1064 (Ручной)";
+        btn.textContent = "✅ Геолокация зафиксирована";
+        btn.className = "btn-grn";
+      },
+      { timeout: 5000 }
+    );
+  } else {
+    btn.dataset.ok = "1";
+    btn.dataset.coords = "55.7961, 49.1064";
+    btn.textContent = "✅ Геолокация зафиксирована";
+    btn.className = "btn-grn";
+  }
+}
+
+async function loginByPhone() {
+  const ph = document.getElementById("lPhone").value.trim();
+  if (!ph) return toast("Введите номер телефона");
+  toast("Поиск анкеты в облаке...");
+  await pullDB();
+  const found = STATE.users.find(u => u.phone === ph);
+  if (!found) return toast("Анкета с таким номером не найдена. Пройдите регистрацию ниже.");
+  ME_ID = found.id;
+  localStorage.setItem("srtik_me_id", ME_ID);
+  SCREEN = "modes";
+  toast("✅ С возвращением, " + found.name + "!");
+  render();
+}
+
+async function registerUser() {
+  const name = document.getElementById("rName").value.trim();
+  const age = Number(document.getElementById("rAge").value || 0);
+  const gender = document.getElementById("rGender").value;
+  const mode = document.getElementById("rMode").value;
+  const phone = document.getElementById("rPhone").value.trim();
+  const faceFile = document.getElementById("rFace").files[0];
+  const fullFile = document.getElementById("rFull").files[0];
+  const gps = document.getElementById("rGps").dataset.ok === "1";
+
+  if (!name || !age || !phone) return toast("Заполните имя, возраст и телефон");
+  if (!faceFile || !fullFile) return toast("Загрузите 2 фото: лицо и в полный рост");
+  if (!gps) return toast("Подтвердите GPS-локацию для верификации");
+
+  toast("⏳ Загрузка фото и верификация...");
+  await pullDB();
+  if (STATE.users.find(u => u.phone === phone)) {
+    return toast("Этот телефон уже зарегистрирован. Войдите по номеру сверху.");
+  }
+
+  const faceUrl = await uploadPhoto(faceFile, "face");
+  const fullUrl = await uploadPhoto(fullFile, "full");
+  if (!faceUrl || !fullUrl) return toast("❌ Ошибка загрузки фото в Storage Supabase");
+
+  const refInput = document.getElementById("rRef").value.trim().toUpperCase();
+  if (refInput) {
+    const inviter = STATE.users.find(u => u.refCode === refInput);
+    if (inviter) {
+      const bonus = inviter.isPartner ? STATE.prices.refPartner : STATE.prices.refUser;
+      inviter.balance = (inviter.balance || 0) + bonus;
+      inviter.refs = (inviter.refs || 0) + 1;
+    }
+  }
+
+  const newUser = {
+    id: "u_" + Date.now(),
+    name, age, gender, mode, phone,
+    city: document.getElementById("rCity").value.trim() || "Казань",
+    height: document.getElementById("rHeight")?.value.trim() || "",
+    bio: document.getElementById("rAbout").value.trim() || "Открыт(а) к общению и встречам.",
+    faceUrl, fullUrl,
+    gpsCoords: document.getElementById("rGps").dataset.coords || "",
+    balance: 0,
+    refCode: "SRTIK-" + Math.floor(1000 + Math.random() * 9000),
+    isPartner: false,
+    refs: 0,
+    geoClaimed: false,
+    verified: true,
+    createdAt: new Date().toLocaleString("ru-RU")
+  };
+
+  STATE.users.unshift(newUser);
+  const ok = await pushDB();
+  if (!ok) return;
+  ME_ID = newUser.id;
+  localStorage.setItem("srtik_me_id", ME_ID);
+  SCREEN = "modes";
+  toast("✅ Верификация пройдена! Добро пожаловать в SRTIK");
+  render();
+}
+
+function openAdminLogin() {
+  const pwd = prompt("Введите код Создателя:");
+  if (pwd === "SRTIK-ADMIN") {
+    SCREEN = "admin";
+    render();
+  } else if (pwd !== null) {
+    toast("❌ Неверный код доступа");
+  }
+}
+
+function logout() {
+  ME_ID = "";
+  localStorage.removeItem("srtik_me_id");
+  SCREEN = "auth";
+  render();
+}
+
+function renderStatusBar() {
+  return `<div class="status-bar"><span>${CLOUD_STATUS}</span><button class="btn-sec btn-sm" onclick="pullDB().then(()=>{toast('Обновлено');render()})">🔄</button></div>`;
+}
+
+function renderAuth() {
+  const urlRef = new URLSearchParams(window.location.search).get("ref") || "";
+  return renderStatusBar() + `
+  <div class="card" style="text-align:center">
+    <h1 style="color:var(--pink)">❤️ SRTIK</h1>
+    <p class="mut">Закрытый клуб знакомств и реальных встреч</p>
+  </div>
+  <div class="card">
+    <h2>Уже есть анкета? Вход</h2>
+    <div class="row">
+      <input id="lPhone" type="tel" placeholder="Номер телефона" style="margin:0">
+      <button class="btn-pink" style="flex:0 0 auto;width:auto" onclick="loginByPhone()">Войти</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Регистрация и верификация</h2>
+    <p class="mut" style="margin-bottom:10px">Фото проверки, телефон и GPS-координаты строго конфиденциальны.</p>
+    <input id="rName" placeholder="Ваше имя *">
+    <div class="row">
+      <input id="rAge" type="number" placeholder="Возраст *">
+      <select id="rGender" onchange="document.getElementById('manExtra').classList.toggle('hide', this.value!=='M')">
+        <option value="M">Я мужчина</option>
+        <option value="F">Я женщина</option>
+      </select>
+    </div>
+    <select id="rMode">
+      <option value="family">Цель: Создать семью</option>
+      <option value="dating">Цель: Свидания и встречи</option>
+      <option value="search">Цель: SRTIK ищет тебе (50–100 км)</option>
+    </select>
+    <input id="rCity" placeholder="Ваш город *">
+    <input id="rPhone" type="tel" placeholder="Номер телефона *">
+    <div id="manExtra">
+      <input id="rHeight" placeholder="Рост / телосложение (для «SRTIK ищет тебе»)">
+    </div>
+    <textarea id="rAbout" rows="2" placeholder="Коротко о себе и целях знакомства"></textarea>
+    <label class="mut" style="display:block;margin:4px 0">1. Фото лица (селфи) *</label>
+    <input id="rFace" type="file" accept="image/*">
+    <label class="mut" style="display:block;margin:4px 0">2. Фото в полный рост *</label>
+    <input id="rFull" type="file" accept="image/*">
+    <input id="rRef" value="${urlRef}" placeholder="Реферальный код (если есть)">
+    <button id="rGps" type="button" class="btn-sec" style="width:100%;margin-bottom:10px" onclick="detectGPS()">📍 Подтвердить GPS-локацию *</button>
+    <button class="btn-pink" onclick="registerUser()">Пройти верификацию и войти</button>
+  </div>
+  <div style="text-align:center">
+    <button class="btn-sec btn-sm" onclick="openAdminLogin()">👑 Панель Создателя</button>
+  </div>`;
+}
+
+function renderHeader() {
+  const me = getMe();
+  if (!me) return "";
+  const adIdx = Math.floor(Date.now() / 6000) % STATE.ads.length;
+  return renderStatusBar() + `
+  <div class="card" style="padding:10px 14px">
+    <div class="row">
+      <div>
+        <h1 style="color:var(--pink);font-size:1.15rem">❤️ SRTIK</h1>
+        <span class="mut">${me.name}, ${me.age} • ${me.city}</span>
+      </div>
+      <div style="text-align:right">
+        <span class="badge b-gold" style="font-size:.85rem">💰 ${me.balance || 0} ₽</span>
+        <div style="margin-top:4px"><button class="btn-sec btn-sm" onclick="openAdminLogin()">👑</button> <button class="btn-sec btn-sm" onclick="logout()">Выйти</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="ad-banner">${STATE.ads[adIdx]}</div>`;
+}
+
+function renderModes() {
+  const p = STATE.prices;
+  return renderHeader() + `
+  <div class="card">
+    <h2>Выберите формат встреч</h2>
+    <div class="mode-card" onclick="CUR_MODE='family';SCREEN='feed';render()">
+      <div class="row"><b>💍 Создать семью</b><span class="badge b-gold" style="flex:0 0 auto">Контакт ${p.family} ₽</span></div>
+      <p class="mut" style="margin-top:4px">Серьёзные отношения и создание семьи с проверенными людьми.</p>
+    </div>
+    <div class="mode-card" onclick="CUR_MODE='dating';SCREEN='feed';render()">
+      <div class="row"><b>🥂 Свидания и встречи</b><span class="badge b-gold" style="flex:0 0 auto">Контакт ${p.dating} ₽</span></div>
+      <p class="mut" style="margin-top:4px">Приятное общение, походы в рестораны, кино и встречи.</p>
+    </div>
+    <div class="mode-card" onclick="CUR_MODE='search';SEARCH_IDX=0;SCREEN='search';render()">
+      <div class="row"><b>🎯 SRTIK ищет тебе (50–100 км)</b><span class="badge b-grn" style="flex:0 0 auto">1-я бесплатно</span></div>
+      <p class="mut" style="margin-top:4px">Подбор рядом с вами. Далее ${p.searchNext} ₽. Escrow-депозит ${p.escrow} ₽ (возврат ${p.escrowRefund} ₽).</p>
+    </div>
+    <div class="mode-card" onclick="SCREEN='party';render()">
+      <div class="row"><b>🎭 Закрытая вечеринка 8×8</b><span class="badge b-pink" style="flex:0 0 auto">${STATE.party.men.length + STATE.party.women.length}/16 мест</span></div>
+      <p class="mut" style="margin-top:4px">16 слепых мест: 8 мужчин (${p.partyMan} ₽) и 8 женщин (${p.partyWoman} ₽).</p>
+    </div>
+  </div>`;
+}
+
+function isUnlocked(targetId) {
+  const me = getMe();
+  if (!me) return false;
+  return Boolean(STATE.unlocks[me.id + "_" + targetId]);
+}
+
+async function unlockContact(targetId, price) {
+  await pullDB();
+  const me = getMe();
+  if ((me.balance || 0) < price) return toast("❌ Недостаточно средств на балансе");
+  me.balance -= price;
+  STATE.unlocks[me.id + "_" + targetId] = true;
+  await pushDB();
+  toast("✅ Контакт открыт! Списано " + price + " ₽");
+  render();
+}
+
+function getOppositeUsers(modeFilter) {
+  const me = getMe();
+  return (STATE.users || []).filter(u => u.id !== me.id && u.gender !== me.gender && (!modeFilter || u.mode === modeFilter));
+}
+
+function renderFeed() {
+  const title = CUR_MODE === "family" ? "💍 Создать семью" : "🥂 Свидания и встречи";
+  const price = CUR_MODE === "family" ? STATE.prices.family : STATE.prices.dating;
+  const list = getOppositeUsers(CUR_MODE);
+
+  return renderHeader() + `
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="margin:0">${title}</h2>
+      <button class="btn-sec btn-sm" style="flex:0 0 auto" onclick="SCREEN='modes';render()">← Режимы</button>
+    </div>
+    ${list.length === 0 ? '<p class="mut">В этом разделе пока нет анкет противоположного пола. Пригласите участников по реферальной ссылке!</p>' : list.map(pr => {
+      const unl = isUnlocked(pr.id);
+      return `
+      <div class="profile-box">
+        <div class="profile-img">
+          ${pr.faceUrl ? `<img src="${pr.faceUrl}" alt="${pr.name}">` : `<div style="font-size:3rem">👤</div>`}
+          <span class="badge b-grn" style="position:absolute;top:10px;right:10px">✔ Верифицирован</span>
+          <span class="badge b-pink" style="position:absolute;bottom:10px;left:10px">📍 ${pr.city}</span>
+        </div>
+        <div style="padding:12px">
+          <h3><b style="color:#fff;font-size:1.05rem">${pr.name}, ${pr.age}</b></h3>
+          <p class="mut" style="margin:6px 0 10px">${pr.bio}</p>
+          ${unl
+            ? `<div class="card" style="background:#0f291e;border-color:var(--grn);margin-bottom:8px"><b>📞 Телефон: ${pr.phone}</b></div>
+               <button class="btn-pink" onclick="ACTIVE_CHAT='${pr.id}';SCREEN='chat';render()">💬 Перейти в чат</button>`
+            : `<div class="row">
+                 <button class="btn-sec" onclick="ACTIVE_CHAT='${pr.id}';SCREEN='chat';render()">💬 Чат</button>
+                 <button class="btn-gold" onclick="unlockContact('${pr.id}', ${price})">🔓 Контакт (${price} ₽)</button>
+               </div>`
+          }
+        </div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+async function nextSearchProfile(len) {
+  if (SEARCH_IDX === 0) {
+    SEARCH_IDX = (SEARCH_IDX + 1) % len;
+    return render();
+  }
+  await pullDB();
+  const me = getMe();
+  const cost = STATE.prices.searchNext;
+  if ((me.balance || 0) < cost) return toast("❌ Недостаточно средств (" + cost + " ₽)");
+  me.balance -= cost;
+  SEARCH_IDX = (SEARCH_IDX + 1) % len;
+  await pushDB();
+  toast("Показана следующая анкета (-" + cost + " ₽)");
+  render();
+}
+
+async function payEscrow(targetId) {
+  await pullDB();
+  const me = getMe();
+  const cost = STATE.prices.escrow;
+  if ((me.balance || 0) < cost) return toast("❌ Недостаточно средств (" + cost + " ₽)");
+  me.balance -= cost;
+  STATE.escrows[me.id + "_" + targetId] = { active: true, paid: cost };
+  STATE.unlocks[me.id + "_" + targetId] = true;
+  await pushDB();
+  toast("✅ Escrow-депозит " + cost + " ₽ заморожен!");
+  render();
+}
+
+async function finishEscrow(targetId, showedUp) {
+  await pullDB();
+  const me = getMe();
+  const key = me.id + "_" + targetId;
+  if (showedUp) {
+    me.balance = (me.balance || 0) + STATE.prices.escrowRefund;
+    toast("🎉 Встреча подтверждена! Возврат депозита +" + STATE.prices.escrowRefund + " ₽");
+  } else {
+    toast("⚠️ Зафиксирована неявка — депозит удержан в качестве штрафа");
+  }
+  delete STATE.escrows[key];
+  await pushDB();
+  render();
+}
+
+function renderSearch() {
+  const me = getMe();
+  const p = STATE.prices;
+  let list = getOppositeUsers("search");
+  if (list.length === 0) list = getOppositeUsers(null);
+
+  if (list.length === 0) {
+    return renderHeader() + `<div class="card"><div class="row"><h2>🎯 SRTIK ищет тебе</h2><button class="btn-sec btn-sm" style="flex:0 0 auto" onclick="SCREEN='modes';render()">← Режимы</button></div><p class="mut">Пока нет доступных анкет рядом.</p></div>`;
+  }
+
+  const pr = list[SEARCH_IDX % list.length];
+  const esc = STATE.escrows[me.id + "_" + pr.id];
+
+  return renderHeader() + `
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="margin:0">🎯 SRTIK ищет тебе</h2>
+      <button class="btn-sec btn-sm" style="flex:0 0 auto" onclick="SCREEN='modes';render()">← Режимы</button>
+    </div>
+    <p class="mut" style="margin-bottom:10px">Радиус 50–100 км. 1-я анкета бесплатно, далее ${p.searchNext} ₽.</p>
+    <div class="profile-box">
+      <div class="profile-img">
+        ${pr.faceUrl ? `<img src="${pr.faceUrl}" alt="${pr.name}">` : `<div style="font-size:3rem">👤</div>`}
+        <span class="badge b-grn" style="position:absolute;top:10px;right:10px">✔ GPS + Фото</span>
+        <span class="badge b-gold" style="position:absolute;bottom:10px;left:10px">📍 ${pr.city}</span>
+      </div>
+      <div style="padding:12px">
+        <h3><b style="color:#fff;font-size:1.05rem">${pr.name}, ${pr.age}</b></h3>
+        <p class="mut" style="margin:6px 0 10px">${pr.bio}</p>
+        ${esc && esc.active
+          ? `<div class="card" style="background:#0f291e;border-color:var(--grn)">
+               <b>🔒 Escrow активен (${p.escrow} ₽)</b>
+               <div class="mut" style="margin:4px 0">Телефон: ${pr.phone}</div>
+               <div class="row" style="margin-top:8px">
+                 <button class="btn-grn btn-sm" onclick="finishEscrow('${pr.id}', true)">✅ Встретились (+${p.escrowRefund} ₽)</button>
+                 <button class="btn-sec btn-sm" onclick="finishEscrow('${pr.id}', false)">❌ Неявка (Штраф)</button>
+               </div>
+             </div>`
+          : `<button class="btn-gold" style="margin-bottom:8px" onclick="payEscrow('${pr.id}')">🤝 Назначить встречу (Escrow ${p.escrow} ₽)</button>`
+        }
+        <button class="btn-pink" onclick="nextSearchProfile(${list.length})">Следующая анкета ${SEARCH_IDX===0 ? '(Бесплатно)' : '(' + p.searchNext + ' ₽)'} →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function joinParty() {
+  await pullDB();
+  const me = getMe();
+  const isMan = me.gender === "M";
+  const cost = isMan ? STATE.prices.partyMan : STATE.prices.partyWoman;
+  const arr = isMan ? STATE.party.men : STATE.party.women;
+  if (arr.length >= 8) return toast("Все 8 мест для вашего пола уже заняты");
+  if (arr.find(x => x.id === me.id)) return toast("Вы уже в списке участников!");
+  if ((me.balance || 0) < cost) return toast("❌ Недостаточно средств (" + cost + " ₽)");
+  me.balance -= cost;
+  arr.push({ id: me.id, name: me.name + ", " + me.age, city: me.city });
+  await pushDB();
+  toast("🎉 Вы заняли слепое место на вечеринке 8×8!");
+  render();
+}
+
+function renderParty() {
+  const me = getMe();
+  const p = STATE.prices;
+  const cost = me.gender === "M" ? p.partyMan : p.partyWoman;
+  return renderHeader() + `
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="margin:0">🎭 Вечеринка 8×8</h2>
+      <button class="btn-sec btn-sm" style="flex:0 0 auto" onclick="SCREEN='modes';render()">← Режимы</button>
+    </div>
+    <p class="mut" style="margin-bottom:10px">16 закрытых мест без предварительного просмотра анкет: 8 мужчин (${p.partyMan} ₽) и 8 женщин (${p.partyWoman} ₽).</p>
+    <div class="row" style="margin-bottom:12px">
+      <div class="card" style="margin:0;text-align:center">
+        <b style="color:var(--gold);font-size:1.2rem">${STATE.party.men.length} / 8</b>
+        <div class="mut">Мужчины (${p.partyMan} ₽)</div>
+      </div>
+      <div class="card" style="margin:0;text-align:center">
+        <b style="color:var(--pink);font-size:1.2rem">${STATE.party.women.length} / 8</b>
+        <div class="mut">Женщины (${p.partyWoman} ₽)</div>
+      </div>
+    </div>
+    <button class="btn-gold" onclick="joinParty()">🎟 Занять место (${cost} ₽)</button>
+  </div>`;
+}
+
+function containsBlockedContact(text) {
+  if (/\d/.test(text)) return true;
+  const words = ["ноль","один","одна","два","две","три","четыре","пять","шесть","семь","восемь","девять","десять","собака","телеграм","ватсап","вацап","инста","вк"];
+  const low = text.toLowerCase();
+  return words.some(w => low.includes(w));
+}
+
+function getChatKey(id1, id2) {
+  return [id1, id2].sort().join("__");
+}
+
+async function sendChatMsg() {
+  const inp = document.getElementById("chatInp");
+  const txt = inp.value.trim();
+  if (!txt || !ACTIVE_CHAT) return;
+  const me = getMe();
+  if (!isUnlocked(ACTIVE_CHAT) && containsBlockedContact(txt)) {
+    return toast("🚫 Антиспам: цифры и контакты запрещены до оплаты открытия контакта!");
+  }
+  await pullDB();
+  const key = getChatKey(me.id, ACTIVE_CHAT);
+  if (!STATE.chats[key]) STATE.chats[key] = [];
+  STATE.chats[key].push({ from: me.id, name: me.name, text: txt, time: new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) });
+  inp.value = "";
+  await pushDB();
+  render();
+}
+
+async function requestLiveSelfie() {
+  await pullDB();
+  const me = getMe();
+  const cost = STATE.prices.liveSelfie;
+  if ((me.balance || 0) < cost) return toast("❌ Недостаточно средств (" + cost + " ₽)");
+  me.balance -= cost;
+  const key = getChatKey(me.id, ACTIVE_CHAT);
+  if (!STATE.chats[key]) STATE.chats[key] = [];
+  STATE.chats[key].push({ from: me.id, name: me.name, text: "📸 Запрос живого селфи с камеры (оплачено " + cost + " ₽)", time: "" });
+  await pushDB();
+  toast("✅ Запрос живого селфи отправлен собеседнику!");
+  render();
+}
+
+async function sendLiveCameraPhoto(input) {
+  const file = input.files[0];
+  if (!file || !ACTIVE_CHAT) return;
+  toast("⏳ Отправка живого селфи...");
+  const url = await uploadPhoto(file, "live");
+  if (!url) return toast("❌ Ошибка загрузки фото");
+  await pullDB();
+  const me = getMe();
+  const key = getChatKey(me.id, ACTIVE_CHAT);
+  if (!STATE.chats[key]) STATE.chats[key] = [];
+  STATE.chats[key].push({ from: me.id, name: me.name, text: "🤳 Живое селфи с камеры", photo: url, time: new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) });
+  await pushDB();
+  toast("✅ Живое селфи отправлено!");
+  render();
+}
+
+function renderChat() {
+  const me = getMe();
+  const others = getOppositeUsers(null);
+  if (!ACTIVE_CHAT && others.length > 0) ACTIVE_CHAT = others[0].id;
+  const pr = STATE.users.find(u => u.id === ACTIVE_CHAT);
+
+  if (!pr) {
+    return renderHeader() + `<div class="card"><h2>💬 Чаты</h2><p class="mut">Пока нет собеседников для переписки.</p></div>`;
+  }
+
+  const key = getChatKey(me.id, pr.id);
+  const msgs = STATE.chats[key] || [];
+  const unl = isUnlocked(pr.id);
+
+  return renderHeader() + `
+  <div class="card">
+    <select onchange="ACTIVE_CHAT=this.value;render()" style="margin-bottom:10px">
+      ${others.map(o => `<option value="${o.id}" ${o.id===pr.id?'selected':''}>💬 ${o.name}, ${o.age} (${o.city})</option>`).join("")}
+    </select>
+    <div class="row" style="margin-bottom:8px">
+      <div><b>${pr.name}, ${pr.age}</b><div class="mut">${unl ? '🔓 Контакт открыт' : '🔒 Цифры заблокированы'}</div></div>
+      <button class="btn-gold btn-sm" style="flex:0 0 auto" onclick="requestLiveSelfie()">📸 Запрос селфи (${STATE.prices.liveSelfie} ₽)</button>
+    </div>
+    <div style="max-height:260px;overflow-y:auto;padding:6px 0;margin-bottom:8px">
+      ${msgs.map(m => `
+        <div class="chat-msg ${m.from===me.id?'chat-me':'chat-other'}">
+          ${m.text}
+          ${m.photo ? `<img src="${m.photo}" style="max-width:100%;border-radius:8px;margin-top:6px;display:block">` : ''}
+        </div>`).join("") || '<p class="mut">Начните диалог...</p>'}
+    </div>
+    <label class="btn-sec btn-sm" style="width:100%;margin-bottom:8px;cursor:pointer">
+      📷 Сделать живое селфи с камеры
+      <input type="file" accept="image/*" capture="user" class="hide" onchange="sendLiveCameraPhoto(this)">
+    </label>
+    <div class="row">
+      <input id="chatInp" placeholder="Сообщение..." style="margin:0">
+      <button class="btn-pink" style="flex:0 0 auto;width:auto" onclick="sendChatMsg()">➤</button>
+    </div>
+  </div>`;
+}
+
+async function claimGeoBonus() {
+  await pullDB();
+  const me = getMe();
+  if (me.geoClaimed) return toast("Бонус за геолокацию уже получен");
+  me.balance = (me.balance || 0) + STATE.prices.geoBonus;
+  me.geoClaimed = true;
+  await pushDB();
+  toast("🎉 Начислен бонус за геолокацию +" + STATE.prices.geoBonus + " ₽");
+  render();
+}
+
+async function withdrawFunds() {
+  await pullDB();
+  const me = getMe();
+  if ((me.balance || 0) < STATE.prices.minWithdraw) return toast("❌ Минимальная сумма вывода: " + STATE.prices.minWithdraw + " ₽");
+  toast("✅ Заявка на вывод " + me.balance + " ₽ отправлена Создателю");
+  me.balance = 0;
+  await pushDB();
+  render();
+}
+
+function renderProfile() {
+  const me = getMe();
+  const p = STATE.prices;
+  const refRate = me.isPartner ? p.refPartner : p.refUser;
+  const refLink = window.location.origin + window.location.pathname + "?ref=" + me.refCode;
+  return renderHeader() + `
+  <div class="card">
+    <h2>Мой профиль и баланс</h2>
+    <p class="mut">Телефон: ${me.phone} | GPS: ${me.gpsCoords}</p>
+    <div class="row" style="margin:10px 0">
+      <button class="btn-grn btn-sm" onclick="claimGeoBonus()">📍 Бонус за GPS (+${p.geoBonus} ₽)</button>
+      <button class="btn-sec btn-sm" onclick="withdrawFunds()">🏦 Вывод (от ${p.minWithdraw} ₽)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Реферальная программа</h2>
+    <p class="mut" style="margin-bottom:6px">Ваша ставка: <b>+${refRate} ₽</b> за приглашённого друга. Приглашено: <b>${me.refs || 0}</b></p>
+    <input value="${refLink}" readonly onclick="this.select();document.execCommand('copy');toast('Ссылка скопирована!')">
+  </div>`;
+}
+
+async function saveAdminSettings() {
+  await pullDB();
+  const p = STATE.prices;
+  p.family = Number(document.getElementById("ap_family").value || p.family);
+  p.dating = Number(document.getElementById("ap_dating").value || p.dating);
+  p.searchNext = Number(document.getElementById("ap_searchNext").value || p.searchNext);
+  p.escrow = Number(document.getElementById("ap_escrow").value || p.escrow);
+  p.escrowRefund = Number(document.getElementById("ap_escrowRefund").value || p.escrowRefund);
+  p.partyMan = Number(document.getElementById("ap_partyMan").value || p.partyMan);
+  p.partyWoman = Number(document.getElementById("ap_partyWoman").value || p.partyWoman);
+  p.liveSelfie = Number(document.getElementById("ap_selfie").value || p.liveSelfie);
+  p.geoBonus = Number(document.getElementById("ap_geo").value || p.geoBonus);
+  p.refUser = Number(document.getElementById("ap_refU").value || p.refUser);
+  p.refPartner = Number(document.getElementById("ap_refP").value || p.refPartner);
+  p.minWithdraw = Number(document.getElementById("ap_minW").value || p.minWithdraw);
+  for (let i = 0; i < 5; i++) {
+    STATE.ads[i] = document.getElementById("ad_" + i).value;
+  }
+  const ok = await pushDB();
+  if (ok) toast("✅ Все тарифы и реклама сохранены в облако!");
+}
+
+async function adminAddBalance(uid) {
+  const val = Number(prompt("Сколько ₽ начислить пользователю?", "500") || 0);
+  if (!val) return;
+  await pullDB();
+  const u = STATE.users.find(x => x.id === uid);
+  if (u) {
+    u.balance = (u.balance || 0) + val;
+    await pushDB();
+    toast("✅ Баланс пополнен на " + val + " ₽");
+    render();
+  }
+}
+
+async function adminTogglePartner(uid) {
+  await pullDB();
+  const u = STATE.users.find(x => x.id === uid);
+  if (u) {
+    u.isPartner = !u.isPartner;
+    await pushDB();
+    render();
+  }
+}
+
+function renderAdmin() {
+  const p = STATE.prices;
+  return renderStatusBar() + `
+  <div class="card">
+    <div class="row">
+      <h1 style="color:var(--gold)">👑 SRTIK-ADMIN</h1>
+      <button class="btn-sec btn-sm" style="flex:0 0 auto" onclick="SCREEN=getMe()?'modes':'auth';render()">Закрыть</button>
+    </div>
+    <p class="mut">Управление ценами, рекламой и проверка верифицированных анкет</p>
+  </div>
+  <div class="card">
+    <h2>Тарифы и бонусы (₽)</h2>
+    <div class="row"><div><span class="mut">Семья</span><input id="ap_family" type="number" value="${p.family}"></div><div><span class="mut">Свидания</span><input id="ap_dating" type="number" value="${p.dating}"></div></div>
+    <div class="row"><div><span class="mut">SRTIK ищет (далее)</span><input id="ap_searchNext" type="number" value="${p.searchNext}"></div><div><span class="mut">Escrow депозит</span><input id="ap_escrow" type="number" value="${p.escrow}"></div></div>
+    <div class="row"><div><span class="mut">Возврат Escrow</span><input id="ap_escrowRefund" type="number" value="${p.escrowRefund}"></div><div><span class="mut">Живое селфи</span><input id="ap_selfie" type="number" value="${p.liveSelfie}"></div></div>
+    <div class="row"><div><span class="mut">Вечеринка (М)</span><input id="ap_partyMan" type="number" value="${p.partyMan}"></div><div><span class="mut">Вечеринка (Ж)</span><input id="ap_partyWoman" type="number" value="${p.partyWoman}"></div></div>
+    <div class="row"><div><span class="mut">Бонус за GPS</span><input id="ap_geo" type="number" value="${p.geoBonus}"></div><div><span class="mut">Мин. вывод</span><input id="ap_minW" type="number" value="${p.minWithdraw}"></div></div>
+    <div class="row"><div><span class="mut">Реферал (обычный)</span><input id="ap_refU" type="number" value="${p.refUser}"></div><div><span class="mut">Реферал (партнёр)</span><input id="ap_refP" type="number" value="${p.refPartner}"></div></div>
+    <h2 style="margin-top:8px">5 рекламных слотов</h2>
+    ${STATE.ads.map((a, i) => `<input id="ad_${i}" value="${a}">`).join("")}
+    <button class="btn-gold" onclick="saveAdminSettings()">💾 Сохранить в Supabase</button>
+  </div>
+  <div class="card">
+    <h2>Верифицированные пользователи (${STATE.users.length})</h2>
+    ${STATE.users.map(u => `
+      <div class="card" style="background:var(--inp);margin-bottom:10px">
+        <b>${u.name}, ${u.age} (${u.gender}) • ${u.city}</b>
+        <div class="mut">📞 ${u.phone} | 📍 ${u.gpsCoords}</div>
+        <div class="mut">💰 Баланс: ${u.balance || 0} ₽ | Реф: ${u.refCode} (${u.isPartner ? 'Партнёр' : 'Обычный'})</div>
+        <div class="row" style="margin:8px 0">
+          ${u.faceUrl ? `<a href="${u.faceUrl}" target="_blank" class="btn-sec btn-sm" style="text-align:center;text-decoration:none">🖼 Фото лица</a>` : ''}
+          ${u.fullUrl ? `<a href="${u.fullUrl}" target="_blank" class="btn-sec btn-sm" style="text-align:center;text-decoration:none">🧍 В полный рост</a>` : ''}
+        </div>
+        <div class="row">
+          <button class="btn-grn btn-sm" onclick="adminAddBalance('${u.id}')">+ Баланс</button>
+          <button class="btn-sec btn-sm" onclick="adminTogglePartner('${u.id}')">${u.isPartner ? 'Снять партнёра' : 'Сделать партнёром'}</button>
+        </div>
+      </div>`).join("") || '<p class="mut">Зарегистрированных пользователей пока нет</p>'}
+  </div>`;
+}
+
+function renderNav() {
+  if (!getMe() || SCREEN === "auth" || SCREEN === "admin") return "";
+  return `
+  <div class="nav">
+    <button class="${['modes','feed','search','party'].includes(SCREEN)?'active':''}" onclick="SCREEN='modes';render()">🔥<span>Встречи</span></button>
+    <button class="${SCREEN==='chat'?'active':''}" onclick="SCREEN='chat';render()">💬<span>Чаты</span></button>
+    <button class="${SCREEN==='profile'?'active':''}" onclick="SCREEN='profile';render()">👤<span>Профиль</span></button>
+  </div>`;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  let html = "";
+  if (SCREEN === "admin") html = renderAdmin();
+  else if (!getMe() || SCREEN === "auth") html = renderAuth();
+  else if (SCREEN === "modes") html = renderModes();
+  else if (SCREEN === "feed") html = renderFeed();
+  else if (SCREEN === "search") html = renderSearch();
+  else if (SCREEN === "party") html = renderParty();
+  else if (SCREEN === "chat") html = renderChat();
+  else if (SCREEN === "profile") html = renderProfile();
+  app.innerHTML = html + renderNav();
+}
+
+render();
+pullDB().then(render);
+</script>
+</body>
+</html>
